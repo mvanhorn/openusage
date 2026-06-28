@@ -8,6 +8,10 @@ When you expand a card, the tucked-away metrics open below the caret as a single
 
 A provider card can also show **quick-link buttons** pinned at the bottom of its expanded section — Status, Console, Dashboard, and the like — that open the provider's own pages in your default browser. They're part of the expander, so collapsing the caret hides them along with the tucked-away metrics. Buttons lay out up to three across, wrapping to a second row when there are more.
 
+## Empty states
+
+When the dashboard has nothing to show, it tells you why and where to fix it. With no provider turned on, it shows a short "No Active Providers" panel with a button that opens Settings ▸ Providers — the only place to turn one back on. With providers on but every metric hidden, it points you to Customize instead, where you can switch metrics back on.
+
 ## Rows
 
 **Metrics with a limit** (session, weekly, credits with a cap) show a progress bar with:
