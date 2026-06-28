@@ -120,7 +120,7 @@ final class StatusItemController: NSObject {
         MenuBarPopover.applyHeight = { [weak self] height in self?.applyMorphHeight(height) }
         MenuBarPopover.clampHeight = { [weak self] raw in
             guard let self else { return raw }
-            return min(max(raw, Self.minPanelHeight), self.maxPanelHeight())
+            return min(max(raw, self.effectiveMinHeight()), self.maxPanelHeight())
         }
 
         AppLog.info(.statusItem, "Status item ready (button: \(self.statusItem.button != nil), shortcut: \(KeyboardShortcuts.getShortcut(for: .togglePopover)?.description ?? "none"))")
@@ -391,6 +391,14 @@ final class StatusItemController: NSObject {
 
     // MARK: - Content-driven morph
 
+    /// The panel's minimum height for the current content. Normally `minPanelHeight`, but a screen that
+    /// opts into a relaxed floor via `MenuBarPopover.minHeightFloor` (the #731 empty state) can shrink it
+    /// — never grow it (we take the smaller of the two).
+    private func effectiveMinHeight() -> CGFloat {
+        guard let floor = MenuBarPopover.minHeightFloor else { return Self.minPanelHeight }
+        return min(floor, Self.minPanelHeight)
+    }
+
     /// Per-frame follower for the SwiftUI-driven height morph (the single animation clock). Called once
     /// per animation frame with the interpolated height — already hopped onto the main queue and out of
     /// SwiftUI's layout pass by `PanelHeightBridge`, so this runs synchronously and safely (a synchronous
@@ -408,7 +416,7 @@ final class StatusItemController: NSObject {
             AppLog.error(.statusItem, "Morph height while visible but no anchor; frame not applied")
             return
         }
-        let height = min(max(rawHeight, Self.minPanelHeight), maxPanelHeight())
+        let height = min(max(rawHeight, effectiveMinHeight()), maxPanelHeight())
         // The live frame is the ground truth: apply only when it would actually move (>1pt). This both
         // dedupes redundant per-render pushes and guarantees the frame never stops short of the driven
         // height — there's no separate "last requested" tracking that a skipped apply could desync.

@@ -906,6 +906,39 @@ final class LayoutStoreTests: XCTestCase {
         XCTAssertTrue(group?.expandedWidgets.isEmpty ?? false)
     }
 
+    // MARK: - Dashboard empty state (#731)
+
+    func testDashboardEmptyStateIsNoActiveProvidersWhenEveryProviderDisabled() {
+        // No provider enabled: Customize is empty too, so the dashboard must route to Settings, not Customize.
+        let store = LayoutStore(
+            registry: .mock,
+            defaults: makeDefaults("EmptyStateNoProviders"),
+            storageKey: "layout",
+            isProviderEnabled: { _ in false }
+        )
+        XCTAssertTrue(store.displayGroups.isEmpty)
+        XCTAssertTrue(store.customizeGroups.isEmpty)
+        XCTAssertEqual(store.dashboardEmptyState, .noActiveProviders)
+    }
+
+    func testDashboardEmptyStateIsNoVisibleMetricsWhenProvidersOnButMetricsOff() {
+        // Providers enabled (default), but every metric turned off: the fix is in Customize (#732), so
+        // this is NOT the no-active-providers state.
+        let store = makeStore("EmptyStateMetricsOff")
+        for widget in store.placed { store.remove(widget.id) }
+        XCTAssertTrue(store.placed.isEmpty)
+        XCTAssertTrue(store.displayGroups.isEmpty)
+        XCTAssertFalse(store.customizeGroups.isEmpty)
+        XCTAssertEqual(store.dashboardEmptyState, .noVisibleMetrics)
+    }
+
+    func testDashboardEmptyStateIsPopulatedWithVisibleWidgets() {
+        // The default mock layout has enabled, visible widgets.
+        let store = makeStore("EmptyStatePopulated")
+        XCTAssertFalse(store.displayGroups.isEmpty)
+        XCTAssertEqual(store.dashboardEmptyState, .populated)
+    }
+
     func testProviderExpandedStatePersistsAcrossReload() {
         let defaults = makeDefaults("ProviderExpanded")
         let store = LayoutStore(registry: .mock, defaults: defaults, storageKey: "layout")

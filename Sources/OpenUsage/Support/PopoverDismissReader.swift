@@ -219,6 +219,12 @@ enum MenuBarPopover {
     static var applyHeight: ((CGFloat) -> Void)?
     static var clampHeight: ((CGFloat) -> CGFloat)?
 
+    /// When set, relaxes the panel's minimum-height floor so a small auto-fitting screen can hug its
+    /// content instead of the usual drag floor. Set by the dashboard's no-active-providers empty state
+    /// (#731), which is intentionally short; `nil` (the default) keeps the normal floor. The controller
+    /// takes the smaller of this and its own minimum, so it can only ever shrink the floor.
+    static var minHeightFloor: CGFloat?
+
     /// Closes the popover. Falls back to ordering the given window out if no owner has installed
     /// a handler (which would be a wiring bug, so it's logged loudly by the caller's absence of
     /// effect rather than silently swallowed here).

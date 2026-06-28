@@ -201,6 +201,13 @@ struct DashboardView: View {
                 didInitialRefresh = true
                 await dataStore.refreshAll()
             }
+            // The no-active-providers empty state (#731) is intentionally short; relax the panel's height
+            // floor while it (and only it) is on the dashboard so the panel auto-fits instead of forcing
+            // the 480pt drag floor. The morph still animates — only the clamp floor changes. Cleared
+            // whenever we leave that state.
+            .onChange(of: relaxesPanelFloor, initial: true) { _, relaxed in
+                MenuBarPopover.minHeightFloor = relaxed ? Self.emptyStateMinPanelHeight : nil
+            }
     }
 
     private func resetTransientState() {
@@ -369,9 +376,25 @@ struct DashboardView: View {
         .scrollPosition($dashboardScrollPosition)
     }
 
+    /// A short floor for the #731 empty state so the panel can hug it instead of the 480pt drag floor;
+    /// the morph still settles on the measured ideal, this only lowers the clamp.
+    private static let emptyStateMinPanelHeight: CGFloat = 220
+
+    /// True only while the no-active-providers empty state is the dashboard's content (#731) — the one
+    /// screen that opts into the relaxed panel floor.
+    private var relaxesPanelFloor: Bool {
+        layout.screen == .dashboard && layout.dashboardEmptyState == .noActiveProviders
+    }
+
     @ViewBuilder
     private var widgetContent: some View {
-        if layout.displayGroups.isEmpty {
+        switch layout.dashboardEmptyState {
+        case .populated:
+            WidgetGroupedListView(
+                reorderSpaceName: Self.reorderSpace,
+                reorderLift: $reorderLift
+            )
+        case .noVisibleMetrics:
             Text("Turn on Customize to choose what to show.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -379,12 +402,41 @@ struct DashboardView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
                 .padding(.horizontal, 16)
-        } else {
-            WidgetGroupedListView(
-                reorderSpaceName: Self.reorderSpace,
-                reorderLift: $reorderLift
-            )
+        case .noActiveProviders:
+            noActiveProvidersEmptyState
         }
+    }
+
+    /// The friendly empty state shown when no provider is enabled (#731). Customize is empty in this
+    /// case, so the call to action routes to Settings -> Providers instead. Title Case copy, matching the
+    /// app's design language; the panel relaxes its height floor for this short screen via
+    /// `MenuBarPopover.minHeightFloor` (driven from `body`).
+    private var noActiveProvidersEmptyState: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "square.stack.3d.up.slash")
+                .font(.system(size: 34, weight: .regular))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            VStack(spacing: 4) {
+                Text("No Active Providers")
+                    .font(.headline)
+                Text("Turn on a provider to start tracking your usage.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            Button {
+                withAnimation(Motion.modeSwitch) { layout.screen = .settings }
+            } label: {
+                Text("Open Settings").frame(maxWidth: .infinity)
+            }
+            .glassButtonStyle()
+            .controlSize(.regular)
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 32)
+        .padding(.horizontal, 20)
     }
 
     // MARK: - Pinned top nav bar

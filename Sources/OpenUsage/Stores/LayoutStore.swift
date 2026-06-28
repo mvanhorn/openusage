@@ -300,6 +300,27 @@ final class LayoutStore {
         }
     }
 
+    /// Why the dashboard has nothing to show, so the view can pick the right empty state. The two empty
+    /// cases need different exits: with no provider enabled at all, Customize is itself empty, so the
+    /// user must be sent to Settings -> Providers (#731); with providers on but every metric off, the
+    /// fix is in Customize (#732).
+    enum DashboardEmptyState: Equatable {
+        /// At least one widget is visible — render the normal grouped list.
+        case populated
+        /// No provider is enabled; route the user to Settings -> Providers.
+        case noActiveProviders
+        /// Providers are enabled but every metric is off; route the user to Customize.
+        case noVisibleMetrics
+    }
+
+    /// Classifies the dashboard's content state so the view renders the matching empty state. Derived
+    /// from the same sources the dashboard and Customize already read: `displayGroups` (visible widgets)
+    /// and `customizeGroups` (enabled providers).
+    var dashboardEmptyState: DashboardEmptyState {
+        if !displayGroups.isEmpty { return .populated }
+        return customizeGroups.isEmpty ? .noActiveProviders : .noVisibleMetrics
+    }
+
     /// A provider's supported metrics in custom order, independent of whether each metric is enabled.
     func orderedSupportedMetrics(for providerID: String) -> [WidgetDescriptor] {
         metricOrder(for: providerID).compactMap { registry.descriptor(id: $0) }
