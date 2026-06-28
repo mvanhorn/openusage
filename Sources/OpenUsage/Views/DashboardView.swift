@@ -380,10 +380,15 @@ struct DashboardView: View {
     /// the morph still settles on the measured ideal, this only lowers the clamp.
     private static let emptyStateMinPanelHeight: CGFloat = 220
 
-    /// True only while the no-active-providers empty state is the dashboard's content (#731) — the one
-    /// screen that opts into the relaxed panel floor.
+    /// True while the no-active-providers empty state (#731) governs the panel floor — the one screen
+    /// that opts into the relaxed floor. Stays true through the slide *away* from that short dashboard so
+    /// the exit morph grows smoothly from ~220pt instead of snapping up to the 480pt floor first;
+    /// `dashboardEmptyState` keeps reading `.noActiveProviders` until a provider is re-enabled, so it
+    /// still holds mid-transition. Clears once the slide settles on the taller destination.
     private var relaxesPanelFloor: Bool {
-        layout.screen == .dashboard && layout.dashboardEmptyState == .noActiveProviders
+        guard layout.dashboardEmptyState == .noActiveProviders else { return false }
+        if layout.screen == .dashboard { return true }
+        return isSliding && layout.screenSlideFrom == .dashboard
     }
 
     @ViewBuilder
