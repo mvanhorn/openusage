@@ -383,7 +383,9 @@ final class StatusItemController: NSObject {
     private func applyPanelSize() {
         guard let anchorTopLeft else { return }
         let saved = PanelHeightStore.load(for: container.layout.screen) ?? Self.defaultPanelHeight
-        let height = min(max(saved, Self.minPanelHeight), maxPanelHeight())
+        // Use the same relaxed floor as the morph so a screen that saved a short height (the #731 empty
+        // state) reopens at that height instead of snapping up to the drag floor and visibly shrinking.
+        let height = min(max(saved, effectiveMinHeight()), maxPanelHeight())
         let origin = NSPoint(x: anchorTopLeft.x, y: anchorTopLeft.y - height)
         panel.setFrame(NSRect(origin: origin, size: NSSize(width: Self.panelWidth, height: height)), display: false)
         panel.invalidateShadow()
