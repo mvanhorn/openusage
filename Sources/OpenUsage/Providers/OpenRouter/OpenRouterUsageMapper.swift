@@ -42,9 +42,14 @@ enum OpenRouterUsageMapper {
 
         // Per-key spend cap, when this key is configured with one.
         if let limit = ProviderParse.number(data["limit"]), limit > 0 {
+            let used = if let remaining = ProviderParse.number(data["limit_remaining"]) {
+                max(0, limit - remaining)
+            } else {
+                max(0, ProviderParse.number(data["usage"]) ?? 0)
+            }
             lines.append(.progress(
                 label: "Key Limit",
-                used: max(0, ProviderParse.number(data["usage"]) ?? 0),
+                used: used,
                 limit: limit,
                 format: .dollars
             ))

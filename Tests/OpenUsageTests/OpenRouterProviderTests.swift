@@ -202,7 +202,7 @@ final class OpenRouterUsageMapperTests: XCTestCase {
         XCTAssertEqual(dollars(lines, "Balance"), 0)
     }
 
-    func testKeyMetricsGivePlanPeriodSpendAndCap() throws {
+    func testKeyMetricsGivePlanPeriodSpendAndFallBackToLifetimeUsage() throws {
         let mapped = OpenRouterUsageMapper.keyMetrics(from: [
             "is_free_tier": false,
             "usage_daily": 0,
@@ -220,6 +220,38 @@ final class OpenRouterUsageMapperTests: XCTestCase {
         let keyLimit = try XCTUnwrap(progress(mapped.lines, "Key Limit"))
         XCTAssertEqual(keyLimit.used, 2)
         XCTAssertEqual(keyLimit.limit, 5)
+    }
+
+    func testKeyMetricsDeriveCurrentPeriodSpendFromRemainingLimit() throws {
+        let mapped = OpenRouterUsageMapper.keyMetrics(from: [
+            "limit": 10,
+            "limit_remaining": 7,
+            "usage": 14
+        ])
+
+        let keyLimit = try XCTUnwrap(progress(mapped.lines, "Key Limit"))
+        XCTAssertEqual(keyLimit.used, 3)
+        XCTAssertEqual(keyLimit.limit, 10)
+    }
+
+    func testKeyMetricsClampDerivedSpendWhenRemainingExceedsLimit() throws {
+        let mapped = OpenRouterUsageMapper.keyMetrics(from: [
+            "limit": 10,
+            "limit_remaining": 12,
+            "usage": 14
+        ])
+
+        XCTAssertEqual(try XCTUnwrap(progress(mapped.lines, "Key Limit")).used, 0)
+    }
+
+    func testKeyMetricsClampLifetimeUsageFallbackWhenRemainingIsNonNumeric() throws {
+        let mapped = OpenRouterUsageMapper.keyMetrics(from: [
+            "limit": 10,
+            "limit_remaining": "unknown",
+            "usage": -4
+        ])
+
+        XCTAssertEqual(try XCTUnwrap(progress(mapped.lines, "Key Limit")).used, 0)
     }
 
     func testKeyMetricsOmitCapWhenUnset() {
